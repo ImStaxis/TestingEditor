@@ -6,7 +6,6 @@ import { SupabasePanel } from '../integrations/SupabasePanel';
 import { DockerPanel } from '../integrations/DockerPanel';
 import { CloudHubPanel } from '../integrations/CloudHubPanel';
 import { Marketplace } from '../extensions/Marketplace';
-import { AIChatDrawer } from '../ai/AIChatDrawer';
 import { JsonViewer } from '../viewers/JsonViewer';
 
 export const Sidebar: React.FC = () => {
@@ -26,8 +25,6 @@ export const Sidebar: React.FC = () => {
         return <CloudHubPanel />;
       case 'extensions':
         return <Marketplace />;
-      case 'ai_chat':
-        return <AIChatDrawer />;
       case 'json_viewer':
         return <JsonViewer />;
       default:

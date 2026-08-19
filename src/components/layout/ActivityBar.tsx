@@ -11,7 +11,6 @@ import {
   Table, 
   Braces, 
   Package, 
-  Bot, 
   Terminal, 
   Settings 
 } from 'lucide-react';
@@ -30,11 +29,10 @@ export const ActivityBar: React.FC = () => {
     { id: 'table_viewer', label: 'Data Table Viewer (CSV, Parquet)', icon: Table },
     { id: 'json_viewer', label: 'Dedicated JSON Inspector', icon: Braces },
     { id: 'extensions', label: 'TEIX Extension Marketplace', icon: Package },
-    { id: 'ai_chat', label: 'AI Assistant & MCP Hub (Ctrl+L)', icon: Bot },
   ];
 
   return (
-    <aside className="w-12 h-full bg-surface-secondary border-r border-border flex flex-col justify-between items-center py-2 z-40 select-none">
+    <aside className="w-12 h-full bg-surface-secondary border-r border-border flex flex-col justify-between items-center py-2 z-40 select-none shrink-0">
       {/* Top Action Tabs */}
       <div className="flex flex-col items-center space-y-1 w-full">
         {TOP_ITEMS.map((item) => {
@@ -77,7 +75,7 @@ export const ActivityBar: React.FC = () => {
         <button
           onClick={() => setSettingsOpen(true)}
           className="w-9 h-9 rounded-md flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-hover transition"
-          title="Editor Settings"
+          title="Preferences & Settings"
         >
           <Settings size={17} />
         </button>

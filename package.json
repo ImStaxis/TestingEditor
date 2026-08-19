@@ -1,7 +1,7 @@
 {
   "name": "testing-editor",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Ultra-lightweight, high-performance modern code editor with Rust, Tauri v2, Visual Project Map, and native cloud integrations.",
   "scripts": {

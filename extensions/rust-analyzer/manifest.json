@@ -1,0 +1,60 @@
+{
+  "id": "teix.rust-analyzer-pro",
+  "name": "Rust Analyzer Pro",
+  "displayName": "Rust Analyzer Pro & Macro Inspector",
+  "version": "2.4.0",
+  "publisher": "TestingEditor Team",
+  "description": "High-speed semantic analysis, macro expansion, cargo check, and inline test runner for Rust.",
+  "icon": "rust",
+  "main": "dist/main.js",
+  "engines": {
+    "testingEditor": "^1.0.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rust",
+        "extensions": [".rs"],
+        "aliases": ["Rust", "rs"],
+        "filenames": ["Cargo.toml", "Cargo.lock"]
+      }
+    ],
+    "commands": [
+      {
+        "id": "rust-analyzer.check",
+        "title": "Rust: Run Cargo Check",
+        "category": "Rust",
+        "keybinding": "Ctrl+Shift+C"
+      },
+      {
+        "id": "rust-analyzer.expandMacro",
+        "title": "Rust: Expand Macro Recursively",
+        "category": "Rust"
+      },
+      {
+        "id": "rust-analyzer.restartServer",
+        "title": "Rust: Restart Language Server",
+        "category": "Rust"
+      },
+      {
+        "id": "rust-analyzer.runTest",
+        "title": "Rust: Run Test at Cursor",
+        "category": "Rust",
+        "keybinding": "Ctrl+Shift+T"
+      }
+    ],
+    "themes": [
+      {
+        "id": "rust-dark",
+        "label": "Rust Crab Dark",
+        "ui_theme": "dark",
+        "path": "themes/rust-dark.json"
+      }
+    ]
+  },
+  "permissions": [
+    "fs:read",
+    "process:exec",
+    "lsp:client"
+  ]
+}

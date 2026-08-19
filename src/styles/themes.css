@@ -1,25 +1,25 @@
 /* ===================================================================
-   TestingEditor Visual Theme Definitions
-   5 Core Distinct Color Schemes with Polished Micro-Interactions
+   TestingEditor v1.0.1 Visual Theme Definitions
+   5 Precision High-Contrast Palettes with Luminous Micro-Accents
    =================================================================== */
 
 /* 1. Obsidian Dark Blue (Default & Flagship Theme) */
 :root,
 .theme-dark-blue {
-  --bg-app: #080C14;
-  --bg-surface: #0E1626;
-  --bg-surface-hover: #162238;
-  --bg-surface-active: #1D2D4A;
-  --bg-surface-secondary: #0A0F1D;
+  --bg-app: #060911;
+  --bg-surface: #0B101E;
+  --bg-surface-hover: #121A30;
+  --bg-surface-active: #182442;
+  --bg-surface-secondary: #080D18;
   
-  --border-color: #1A2840;
-  --border-subtle: #141F33;
+  --border-color: #16223B;
+  --border-subtle: #10192C;
   --border-highlight: #38BDF8;
 
-  --accent-primary: #38BDF8;         /* Light Blue */
+  --accent-primary: #38BDF8;         /* Electric Sky Blue */
   --accent-primary-hover: #7DD3FC;
-  --accent-secondary: #1D4ED8;       /* Dark Blue */
-  --accent-glow: rgba(56, 189, 248, 0.35);
+  --accent-secondary: #2563EB;       /* Deep Sapphire Blue */
+  --accent-glow: rgba(56, 189, 248, 0.4);
   --accent-subtle: rgba(56, 189, 248, 0.12);
 
   --text-primary: #F8FAFC;
@@ -27,100 +27,100 @@
   --text-subtle: #64748B;
   --text-dim: #334155;
 
-  --editor-bg: #090D18;
-  --editor-gutter: #0B111F;
-  --editor-line-active: #111A2E;
-  --editor-selection: #1E3A8A;
+  --editor-bg: #070B14;
+  --editor-gutter: #090E1A;
+  --editor-line-active: #0F172B;
+  --editor-selection: #1D4ED8;
 }
 
-/* 2. Emerald Cyber (Dark Green Accent Theme) */
+/* 2. Emerald Cyber (Futuristic Dark Jade & Neon Mint Theme) */
 .theme-dark-green {
-  --bg-app: #070E0B;
-  --bg-surface: #0D1A14;
-  --bg-surface-hover: #142B20;
-  --bg-surface-active: #1C3C2C;
-  --bg-surface-secondary: #09140F;
+  --bg-app: #050807;
+  --bg-surface: #0B1410;
+  --bg-surface-hover: #12221B;
+  --bg-surface-active: #183026;
+  --bg-surface-secondary: #070D0A;
   
-  --border-color: #163628;
-  --border-subtle: #10261D;
+  --border-color: #142B20;
+  --border-subtle: #0E1E16;
   --border-highlight: #10B981;
 
-  --accent-primary: #10B981;         /* Vibrant Mint / Emerald */
+  --accent-primary: #10B981;         /* Vibrant Emerald / Neon Mint */
   --accent-primary-hover: #34D399;
-  --accent-secondary: #065F46;       /* Deep Forest Green */
-  --accent-glow: rgba(16, 185, 129, 0.35);
-  --accent-subtle: rgba(16, 185, 129, 0.12);
+  --accent-secondary: #047857;       /* Deep Imperial Jade */
+  --accent-glow: rgba(16, 185, 129, 0.4);
+  --accent-subtle: rgba(16, 185, 129, 0.14);
 
-  --text-primary: #ECFDF5;
-  --text-muted: #6EE7B7;
-  --text-subtle: #059669;
-  --text-dim: #064E3B;
+  --text-primary: #F0FDF4;
+  --text-muted: #86EFAC;
+  --text-subtle: #4ADE80;
+  --text-dim: #166534;
 
-  --editor-bg: #08100C;
-  --editor-gutter: #0A1610;
-  --editor-line-active: #10241B;
-  --editor-selection: #064E3B;
+  --editor-bg: #060B08;
+  --editor-gutter: #08100C;
+  --editor-line-active: #0E1E16;
+  --editor-selection: #065F46;
 }
 
-/* 3. Solar Amber (Dark Orange Accent Theme) */
+/* 3. Solar Amber (Cyber Obsidian & Glowing Gold-Amber Theme) */
 .theme-dark-orange {
-  --bg-app: #0E0A06;
-  --bg-surface: #1B130B;
-  --bg-surface-hover: #2B1D11;
-  --bg-surface-active: #3C2918;
-  --bg-surface-secondary: #130D07;
+  --bg-app: #080604;
+  --bg-surface: #120D08;
+  --bg-surface-hover: #1E160E;
+  --bg-surface-active: #2B1F14;
+  --bg-surface-secondary: #0A0704;
   
-  --border-color: #382413;
-  --border-subtle: #291A0D;
+  --border-color: #261A0F;
+  --border-subtle: #1B120A;
   --border-highlight: #F59E0B;
 
-  --accent-primary: #F59E0B;         /* Vivid Amber */
+  --accent-primary: #F59E0B;         /* Radiant Golden Amber */
   --accent-primary-hover: #FBBF24;
-  --accent-secondary: #9A3412;       /* Rust Orange */
-  --accent-glow: rgba(245, 158, 11, 0.35);
-  --accent-subtle: rgba(245, 158, 11, 0.12);
+  --accent-secondary: #D97706;       /* Deep Tangerine Copper */
+  --accent-glow: rgba(245, 158, 11, 0.4);
+  --accent-subtle: rgba(245, 158, 11, 0.14);
 
-  --text-primary: #FFFBEB;
-  --text-muted: #FCD34D;
-  --text-subtle: #D97706;
-  --text-dim: #78350F;
+  --text-primary: #FFFDF5;
+  --text-muted: #FDE68A;
+  --text-subtle: #F59E0B;
+  --text-dim: #92400E;
 
-  --editor-bg: #100B07;
-  --editor-gutter: #160F0A;
-  --editor-line-active: #24170E;
-  --editor-selection: #78350F;
+  --editor-bg: #0A0705;
+  --editor-gutter: #0E0B07;
+  --editor-line-active: #18110A;
+  --editor-selection: #9A3412;
 }
 
-/* 4. Classic Dark (Neutral Charcoal Theme) */
+/* 4. Classic Dark (Neutral Charcoal / Studio Theme) */
 .theme-classic {
-  --bg-app: #121214;
-  --bg-surface: #18181B;
-  --bg-surface-hover: #27272A;
-  --bg-surface-active: #3F3F46;
-  --bg-surface-secondary: #0F0F10;
+  --bg-app: #0F0F11;
+  --bg-surface: #17171A;
+  --bg-surface-hover: #222226;
+  --bg-surface-active: #2E2E34;
+  --bg-surface-secondary: #121214;
   
-  --border-color: #27272A;
-  --border-subtle: #1E1E21;
-  --border-highlight: #71717A;
+  --border-color: #27272D;
+  --border-subtle: #1E1E23;
+  --border-highlight: #A1A1AA;
 
   --accent-primary: #94A3B8;         /* Cool Slate */
   --accent-primary-hover: #CBD5E1;
   --accent-secondary: #475569;       /* Dark Graphite */
-  --accent-glow: rgba(148, 163, 184, 0.25);
-  --accent-subtle: rgba(148, 163, 184, 0.1);
+  --accent-glow: rgba(148, 163, 184, 0.3);
+  --accent-subtle: rgba(148, 163, 184, 0.12);
 
   --text-primary: #FAFAFA;
   --text-muted: #A1A1AA;
   --text-subtle: #71717A;
   --text-dim: #52525B;
 
-  --editor-bg: #141416;
-  --editor-gutter: #18181B;
-  --editor-line-active: #202024;
+  --editor-bg: #111114;
+  --editor-gutter: #141418;
+  --editor-line-active: #1C1C22;
   --editor-selection: #3F3F46;
 }
 
-/* 5. Daylight Light (Modern Daylight Theme) */
+/* 5. Daylight Light (Modern High-Contrast Clean Theme) */
 .theme-light {
   --bg-app: #F8FAFC;
   --bg-surface: #FFFFFF;

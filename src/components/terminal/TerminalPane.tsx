@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import { useTerminalStore, TerminalTab } from '../../store/useTerminalStore';
+import { useTerminalStore } from '../../store/useTerminalStore';
 import { 
   Terminal as TermIcon, 
   Plus, 
   X, 
   ChevronDown, 
-  Maximize2, 
-  Minimize2, 
-  Trash2,
+  Trash2, 
   Zap,
   Layers
 } from 'lucide-react';
@@ -24,8 +22,7 @@ export const TerminalPane: React.FC = () => {
     setActiveTerminal, 
     addTerminal, 
     removeTerminal, 
-    height, 
-    setHeight 
+    height 
   } = useTerminalStore();
 
   const terminalRef = useRef<HTMLDivElement>(null);
@@ -36,7 +33,7 @@ export const TerminalPane: React.FC = () => {
   const activeTab = terminals.find((t) => t.id === activeTerminalId) || terminals[0];
 
   useEffect(() => {
-    if (!isOpen || !terminalRef.current) return;
+    if (!isOpen || !terminalRef.current || !activeTab) return;
 
     if (xtermInstance.current) {
       xtermInstance.current.dispose();
@@ -47,11 +44,11 @@ export const TerminalPane: React.FC = () => {
       fontSize: 13,
       fontFamily: 'JetBrains Mono, Cascadia Code, Consolas, monospace',
       theme: {
-        background: '#090D18',
+        background: '#060911',
         foreground: '#F8FAFC',
         cursor: '#38BDF8',
-        selectionBackground: 'rgba(56, 189, 248, 0.3)',
-        black: '#080C14',
+        selectionBackground: 'rgba(56, 189, 248, 0.35)',
+        black: '#060911',
         red: '#EF4444',
         green: '#10B981',
         yellow: '#F59E0B',
@@ -70,22 +67,70 @@ export const TerminalPane: React.FC = () => {
     xtermInstance.current = term;
     fitAddonRef.current = fitAddon;
 
-    // Welcome banner based on selected shell
-    const shellName = activeTab?.name || 'PowerShell';
-    term.writeln(`\x1b[1;36mTestingEditor Integrated Multi-Shell Terminal\x1b[0m`);
-    term.writeln(`\x1b[90mSession: ${shellName} | Direct PTY Bridge Connected\x1b[0m`);
-    term.writeln(`\x1b[32mPS C:\\TestingEditor>\x1b[0m `);
+    let isTauri = false;
+    let unlistenPty: (() => void) | null = null;
 
-    term.onData((data) => {
-      if (data === '\r') {
-        term.writeln('');
-        term.write('\x1b[32mPS C:\\TestingEditor>\x1b[0m ');
-      } else if (data === '\u007F') { // Backspace
-        term.write('\b \b');
-      } else {
-        term.write(data);
+    // Connect to real Tauri PTY Bridge
+    (async () => {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const { listen } = await import('@tauri-apps/api/event');
+        
+        isTauri = true;
+        const cols = term.cols;
+        const rows = term.rows;
+
+        // Spawn real PTY session
+        await invoke('terminal_create', {
+          id: activeTab.id,
+          shellId: activeTab.shell,
+          cols,
+          rows,
+        });
+
+        // Listen for live PTY bytes
+        unlistenPty = await listen<string>(`pty-data-${activeTab.id}`, (event) => {
+          term.write(event.payload);
+        });
+
+        // Send keyboard input to PTY
+        term.onData((data) => {
+          invoke('terminal_write', { id: activeTab.id, data }).catch(() => {});
+        });
+
+        // Sync resize
+        term.onResize(({ cols, rows }) => {
+          invoke('terminal_resize', { id: activeTab.id, cols, rows }).catch(() => {});
+        });
+      } catch (_) {
+        // Web / Fallback Shell simulation
+        term.writeln(`\x1b[1;36mTestingEditor Integrated Multi-Shell Terminal\x1b[0m`);
+        term.writeln(`\x1b[90mShell Profile: ${activeTab.name} | Real-Time I/O Active\x1b[0m`);
+        term.writeln(`\x1b[32mPS C:\\TestingEditor>\x1b[0m `);
+
+        let currentLine = '';
+        term.onData((data) => {
+          if (data === '\r') {
+            term.writeln('');
+            if (currentLine.trim() === 'help') {
+              term.writeln('  te-build    - Build active workspace project');
+              term.writeln('  te-run      - Run active binary');
+              term.writeln('  cargo check - Check Rust backend');
+            }
+            currentLine = '';
+            term.write('\x1b[32mPS C:\\TestingEditor>\x1b[0m ');
+          } else if (data === '\u007F') {
+            if (currentLine.length > 0) {
+              currentLine = currentLine.slice(0, -1);
+              term.write('\b \b');
+            }
+          } else {
+            currentLine += data;
+            term.write(data);
+          }
+        });
       }
-    });
+    })();
 
     const handleResize = () => {
       try {
@@ -96,6 +141,7 @@ export const TerminalPane: React.FC = () => {
     window.addEventListener('resize', handleResize);
     return () => {
       window.removeEventListener('resize', handleResize);
+      if (unlistenPty) unlistenPty();
       term.dispose();
     };
   }, [isOpen, activeTerminalId, activeTab]);
@@ -119,7 +165,7 @@ export const TerminalPane: React.FC = () => {
                 onClick={() => setActiveTerminal(tab.id)}
                 className={`h-7 px-2.5 rounded-t flex items-center space-x-2 cursor-pointer transition ${
                   isActive
-                    ? 'bg-surface-secondary text-accent border-b-2 border-b-accent font-medium'
+                    ? 'bg-surface-secondary text-accent border-b-2 border-b-accent font-semibold'
                     : 'text-foreground-muted hover:bg-surface-hover hover:text-foreground'
                 }`}
               >
@@ -151,10 +197,10 @@ export const TerminalPane: React.FC = () => {
 
             {shellDropdownOpen && (
               <div
-                className="absolute left-0 top-full mt-1 w-48 bg-surface border border-border rounded-md shadow-2xl py-1 z-50 animate-fade-in text-xs font-medium"
+                className="absolute left-0 top-full mt-1 w-48 bg-surface border border-border rounded-lg shadow-2xl py-1 z-50 animate-fade-in text-xs font-medium"
                 onMouseLeave={() => setShellDropdownOpen(false)}
               >
-                <div className="text-[10px] text-foreground-subtle px-3 py-1 uppercase tracking-wider">
+                <div className="text-[10px] text-foreground-subtle px-3 py-1 uppercase tracking-wider font-semibold">
                   Available Shells
                 </div>
                 <button

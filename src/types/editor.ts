@@ -62,5 +62,4 @@ export type SidebarTab =
   | 'cloud' 
   | 'extensions' 
   | 'table_viewer' 
-  | 'json_viewer' 
-  | 'ai_chat';
+  | 'json_viewer';
