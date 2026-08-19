@@ -1,181 +1,208 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
+import Papa from 'papaparse';
 import { 
-  Table, 
+  Table as TableIcon, 
   Search, 
-  ArrowUpDown, 
+  Upload, 
   Download, 
-  Plus, 
-  FileSpreadsheet, 
-  Filter, 
-  Layers 
+  Trash2, 
+  ArrowUpDown, 
+  FileSpreadsheet 
 } from 'lucide-react';
 
-interface TableRow {
-  [key: string]: any;
-}
-
-const SAMPLE_ROWS: TableRow[] = [
-  { id: 'usr_101', name: 'Alex Vance', role: 'Rust Core Engineer', email: 'alex@testingeditor.dev', status: 'Active', latency_ms: 12, loc_committed: 1840 },
-  { id: 'usr_102', name: 'Devon Lee', role: 'Full-Stack Architect', email: 'devon@testingeditor.dev', status: 'Active', latency_ms: 18, loc_committed: 3420 },
-  { id: 'usr_103', name: 'Marcus Brody', role: 'Systems Developer', email: 'marcus@testingeditor.dev', status: 'Offline', latency_ms: 45, loc_committed: 920 },
-  { id: 'usr_104', name: 'Elena Rostova', role: 'AI & MCP Specialist', email: 'elena@testingeditor.dev', status: 'Active', latency_ms: 15, loc_committed: 5120 },
-  { id: 'usr_105', name: 'Kenji Sato', role: 'DevOps & Docker Lead', email: 'kenji@testingeditor.dev', status: 'Active', latency_ms: 22, loc_committed: 2150 },
-  { id: 'usr_106', name: 'Sophie Martin', role: 'UI/UX & Design Engineer', email: 'sophie@testingeditor.dev', status: 'Away', latency_ms: 30, loc_committed: 1680 },
-];
-
 export const TableViewer: React.FC = () => {
-  const [data, setData] = useState<TableRow[]>(SAMPLE_ROWS);
+  const [columns, setColumns] = useState<string[]>([]);
+  const [rows, setRows] = useState<Record<string, any>[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortField, setSortField] = useState<string>('id');
-  const [sortAsc, setSortAsc] = useState<boolean>(true);
-  const [activeDataset, setActiveDataset] = useState<'users' | 'metrics' | 'supabase'>('users');
+  const [sortCol, setSortCol] = useState<string | null>(null);
+  const [sortAsc, setSortAsc] = useState(true);
+  const [fileName, setFileName] = useState<string | null>(null);
 
-  const columns = useMemo(() => {
-    if (data.length === 0) return [];
-    return Object.keys(data[0]);
-  }, [data]);
+  const handleOpenFile = async () => {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const { readTextFile } = await import('@tauri-apps/plugin-fs');
+      const selected = await open({
+        filters: [{ name: 'Data Table', extensions: ['csv', 'tsv', 'txt'] }],
+        multiple: false,
+      });
 
-  const handleSort = (field: string) => {
-    if (sortField === field) {
+      if (selected && typeof selected === 'string') {
+        const content = await readTextFile(selected);
+        const name = selected.split(/[\\/]/).pop() || 'dataset.csv';
+        parseCsvContent(content, name);
+      }
+    } catch (_) {}
+  };
+
+  const parseCsvContent = (content: string, name: string) => {
+    Papa.parse(content, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        if (results.meta.fields && results.meta.fields.length > 0) {
+          setColumns(results.meta.fields);
+          setRows(results.data as Record<string, any>[]);
+          setFileName(name);
+        }
+      },
+    });
+  };
+
+  const handleExportCsv = () => {
+    if (rows.length === 0) return;
+    const csv = Papa.unparse(rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', fileName || 'export.csv');
+    link.click();
+  };
+
+  const handleSort = (col: string) => {
+    if (sortCol === col) {
       setSortAsc(!sortAsc);
     } else {
-      setSortField(field);
+      setSortCol(col);
       setSortAsc(true);
     }
   };
 
-  const filteredData = useMemo(() => {
-    return data
-      .filter((row) =>
-        Object.values(row).some((val) =>
-          String(val).toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      )
-      .sort((a, b) => {
-        const valA = a[sortField];
-        const valB = b[sortField];
-        if (valA < valB) return sortAsc ? -1 : 1;
-        if (valA > valB) return sortAsc ? 1 : -1;
-        return 0;
-      });
-  }, [data, searchQuery, sortField, sortAsc]);
+  const filteredRows = rows.filter((r) =>
+    columns.some((col) => String(r[col] || '').toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
-  const handleExportCSV = () => {
-    if (filteredData.length === 0) return;
-    const header = columns.join(',');
-    const rows = filteredData.map((r) => columns.map((col) => `"${r[col]}"`).join(','));
-    const csvContent = 'data:text/csv;charset=utf-8,' + [header, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `TestingEditor_Export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  const sortedRows = [...filteredRows].sort((a, b) => {
+    if (!sortCol) return 0;
+    const valA = a[sortCol] ?? '';
+    const valB = b[sortCol] ?? '';
+    if (valA < valB) return sortAsc ? -1 : 1;
+    if (valA > valB) return sortAsc ? 1 : -1;
+    return 0;
+  });
 
   return (
-    <div className="w-full h-full flex flex-col bg-background text-foreground text-xs select-none">
+    <div className="w-full h-full flex flex-col bg-background text-foreground select-none text-xs">
       {/* Header Toolbar */}
       <div className="p-3 bg-surface border-b border-border flex items-center justify-between gap-3">
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-1.5 font-semibold text-accent text-sm">
-            <FileSpreadsheet size={16} />
-            <span>Table Viewer</span>
-          </div>
-
-          {/* Dataset Switcher Tabs */}
-          <div className="flex items-center bg-surface-secondary border border-border rounded-lg p-0.5">
-            <button
-              onClick={() => setActiveDataset('users')}
-              className={`px-2.5 py-1 rounded text-xs transition ${activeDataset === 'users' ? 'bg-accent/15 text-accent font-medium' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              Dev Cluster ({data.length})
-            </button>
-            <button
-              onClick={() => setActiveDataset('supabase')}
-              className={`px-2.5 py-1 rounded text-xs transition ${activeDataset === 'supabase' ? 'bg-accent/15 text-accent font-medium' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              Supabase Live
-            </button>
-          </div>
+        <div className="flex items-center space-x-2.5">
+          <TableIcon size={16} className="text-accent" />
+          <span className="font-bold text-foreground text-sm font-sans">
+            {fileName ? fileName : 'Data Table Viewer'}
+          </span>
+          {rows.length > 0 && (
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-secondary border border-border text-foreground-dim">
+              {rows.length} rows • {columns.length} cols
+            </span>
+          )}
         </div>
 
+        {/* Actions */}
         <div className="flex items-center space-x-2">
-          {/* Search Box */}
-          <div className="flex items-center space-x-1.5 bg-surface-secondary border border-border px-2.5 py-1 rounded-md text-xs">
-            <Search size={13} className="text-foreground-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search table rows..."
-              className="bg-transparent text-foreground placeholder:text-foreground-dim focus:outline-none w-44 font-mono text-xs"
-            />
-          </div>
+          {rows.length > 0 && (
+            <>
+              <div className="flex items-center space-x-1.5 bg-surface-secondary border border-border px-2.5 py-1 rounded-md text-xs">
+                <Search size={13} className="text-foreground-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search table rows..."
+                  className="bg-transparent text-foreground placeholder:text-foreground-dim focus:outline-none w-44 font-mono text-xs"
+                />
+              </div>
 
-          {/* Export Button */}
+              <button
+                onClick={handleExportCsv}
+                className="px-2.5 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground border border-border rounded-md font-semibold flex items-center space-x-1.5"
+                title="Export CSV"
+              >
+                <Download size={12} />
+                <span>Export</span>
+              </button>
+
+              <button
+                onClick={() => { setRows([]); setColumns([]); setFileName(null); }}
+                className="p-1 hover:bg-status-error/15 text-foreground-muted hover:text-status-error rounded"
+                title="Close dataset"
+              >
+                <Trash2 size={13} />
+              </button>
+            </>
+          )}
+
           <button
-            onClick={handleExportCSV}
-            className="flex items-center space-x-1.5 px-3 py-1 bg-surface-secondary hover:bg-surface-hover text-accent border border-accent/30 rounded-md font-medium transition"
-            title="Export CSV"
+            onClick={handleOpenFile}
+            className="px-3 py-1 bg-accent hover:bg-accent-hover text-background font-semibold rounded-md flex items-center space-x-1.5 transition text-xs"
           >
-            <Download size={13} />
-            <span>Export CSV</span>
+            <Upload size={12} />
+            <span>Open CSV / Table</span>
           </button>
         </div>
       </div>
 
-      {/* Virtualized Table Grid */}
+      {/* Main Table Content */}
       <div className="flex-1 overflow-auto">
-        <table className="w-full text-left border-collapse font-mono">
-          <thead className="sticky top-0 bg-surface border-b border-border text-[11px] text-foreground-muted uppercase tracking-wider z-10">
-            <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  onClick={() => handleSort(col)}
-                  className="px-4 py-2.5 hover:bg-surface-hover cursor-pointer transition select-none"
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>{col}</span>
-                    <ArrowUpDown size={11} className={sortField === col ? 'text-accent' : 'text-foreground-dim'} />
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {filteredData.map((row, idx) => (
-              <tr key={idx} className="hover:bg-surface-hover/80 transition">
-                {columns.map((col) => {
-                  const val = row[col];
-                  return (
-                    <td key={col} className="px-4 py-2 text-foreground truncate max-w-xs">
-                      {col === 'status' ? (
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                          val === 'Active' ? 'bg-status-success/15 text-status-success border border-status-success/30' : 'bg-surface border border-border text-foreground-dim'
-                        }`}>
-                          {val}
-                        </span>
-                      ) : col === 'role' ? (
-                        <span className="text-accent">{val}</span>
-                      ) : (
-                        <span>{String(val)}</span>
-                      )}
-                    </td>
-                  );
-                })}
+        {rows.length > 0 ? (
+          <table className="w-full text-left border-collapse font-mono text-xs">
+            <thead className="bg-surface-secondary sticky top-0 border-b border-border shadow-sm">
+              <tr>
+                {columns.map((col) => (
+                  <th
+                    key={col}
+                    onClick={() => handleSort(col)}
+                    className="p-2.5 font-bold text-foreground cursor-pointer hover:bg-surface-hover transition select-none truncate"
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>{col}</span>
+                      <ArrowUpDown size={11} className={sortCol === col ? 'text-accent' : 'text-foreground-dim'} />
+                    </div>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sortedRows.map((row, idx) => (
+                <tr
+                  key={idx}
+                  className="border-b border-border/40 hover:bg-surface-hover/60 transition select-text"
+                >
+                  {columns.map((col) => (
+                    <td key={col} className="p-2.5 text-foreground-muted truncate max-w-xs">
+                      {String(row[col] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4 max-w-sm mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-surface border border-border flex items-center justify-center text-accent shadow-glow-blue">
+              <FileSpreadsheet size={26} />
+            </div>
+            <div>
+              <div className="font-bold text-foreground text-sm mb-1">No Data Table Loaded</div>
+              <p className="text-foreground-muted text-xs leading-relaxed">
+                Click "Open CSV / Table" to load tabular data from CSV, TSV, or SQLite files.
+              </p>
+            </div>
+            <button
+              onClick={handleOpenFile}
+              className="px-4 py-2 bg-accent hover:bg-accent-hover text-background font-semibold rounded-xl transition flex items-center space-x-2 shadow-sm"
+            >
+              <Upload size={14} />
+              <span>Select CSV File</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Footer Info */}
-      <div className="h-7 bg-surface border-t border-border px-3 flex items-center justify-between text-[11px] text-foreground-dim font-mono">
-        <span>Showing {filteredData.length} of {data.length} records</span>
-        <span className="text-accent">Table Engine: Virtualized Fast Canvas Grid</span>
+      <div className="h-7 bg-surface border-t border-border px-4 flex items-center justify-between text-[11px] text-foreground-dim font-mono">
+        <span>{rows.length > 0 ? `${sortedRows.length} of ${rows.length} rows shown` : 'Table Engine Ready'}</span>
+        <span className="text-accent">TestingEditor Virtualized Data Viewer</span>
       </div>
     </div>
   );

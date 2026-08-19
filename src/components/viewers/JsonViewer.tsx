@@ -6,58 +6,56 @@ import {
   Check, 
   ChevronRight, 
   ChevronDown, 
-  Code, 
-  Layers, 
-  FileText,
-  AlignLeft,
-  Maximize2,
-  Minimize2
+  Upload,
+  FileCode,
+  Trash2
 } from 'lucide-react';
 
-const INITIAL_JSON_SCHEMA = {
-  name: "TestingEditor",
-  version: "1.0.1",
-  release_channel: "stable",
-  engine_options: {
-    primary: "CodeMirror 6 (Ultra-Fast)",
-    fallback: "Monaco Editor (VS Code Parity)",
-    active: "CodeMirror 6",
-    startup_ms: 18.4,
-    ram_usage_mb: 32.5
-  },
-  visual_themes: [
-    { id: "theme-dark-blue", name: "Obsidian Dark Blue", base: "#060911", accent: "#38BDF8" },
-    { id: "theme-dark-green", name: "Emerald Cyber", base: "#050807", accent: "#10B981" },
-    { id: "theme-dark-orange", name: "Solar Amber", base: "#080604", accent: "#F59E0B" },
-    { id: "theme-classic", name: "Classic Dark", base: "#0F0F11", accent: "#94A3B8" },
-    { id: "theme-light", name: "Daylight Light", base: "#F8FAFC", accent: "#0284C7" }
-  ],
-  mcp_support: {
-    enabled: true,
-    transports: ["stdio", "sse"],
-    servers_connected: 3,
-    active_tools: ["read_file", "write_file", "git_status", "execute_terminal"]
-  },
-  ai_assistant: {
-    reasoning_slider: true,
-    max_thinking_budget: 8192,
-    supported_models: ["Gemini 2.5 Flash", "Gemini 2.5 Pro", "Claude 3.7 Sonnet", "o3-mini", "DeepSeek-R1 Local"]
-  }
-};
-
 export const JsonViewer: React.FC = () => {
-  const [data, setData] = useState<any>(INITIAL_JSON_SCHEMA);
+  const [data, setData] = useState<any | null>(null);
+  const [rawText, setRawText] = useState('');
   const [filterQuery, setFilterQuery] = useState('');
   const [collapsedPaths, setCollapsedPaths] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'tree' | 'raw'>('tree');
-  const [rawText, setRawText] = useState(JSON.stringify(INITIAL_JSON_SCHEMA, null, 2));
+  const [parseError, setParseError] = useState<string | null>(null);
+
+  const handleParseText = (text: string) => {
+    setRawText(text);
+    if (!text.trim()) {
+      setData(null);
+      setParseError(null);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(text);
+      setData(parsed);
+      setParseError(null);
+    } catch (e: any) {
+      setParseError(e.message || 'Invalid JSON syntax');
+    }
+  };
+
+  const handleOpenFile = async () => {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const { readTextFile } = await import('@tauri-apps/plugin-fs');
+      const selected = await open({
+        filters: [{ name: 'JSON Document', extensions: ['json', 'jsonc'] }],
+        multiple: false,
+      });
+      if (selected && typeof selected === 'string') {
+        const content = await readTextFile(selected);
+        handleParseText(content);
+      }
+    } catch (_) {}
+  };
 
   const toggleCollapse = (path: string) => {
     setCollapsedPaths((prev) => ({ ...prev, [path]: !prev[path] }));
   };
 
   const collapseAll = () => {
+    if (!data) return;
     const newCollapsed: Record<string, boolean> = {};
     const traverse = (obj: any, currentPath: string) => {
       if (obj && typeof obj === 'object') {
@@ -80,6 +78,7 @@ export const JsonViewer: React.FC = () => {
   };
 
   const handleCopyAll = () => {
+    if (!data) return;
     navigator.clipboard.writeText(JSON.stringify(data, null, 2));
     setCopied('Full JSON copied');
     setTimeout(() => setCopied(null), 2000);
@@ -90,7 +89,6 @@ export const JsonViewer: React.FC = () => {
     const isArray = Array.isArray(value);
     const isCollapsed = collapsedPaths[path] ?? false;
 
-    // Filter check
     if (filterQuery) {
       const matchKey = key && key.toLowerCase().includes(filterQuery.toLowerCase());
       const matchVal = typeof value !== 'object' && String(value).toLowerCase().includes(filterQuery.toLowerCase());
@@ -106,7 +104,6 @@ export const JsonViewer: React.FC = () => {
 
       return (
         <div key={path} className="font-mono text-xs relative group/item">
-          {/* Vertical indentation guide line */}
           {depth > 0 && (
             <div 
               className="absolute left-0 top-0 bottom-0 w-px bg-border group-hover/item:bg-accent/40 transition" 
@@ -137,7 +134,6 @@ export const JsonViewer: React.FC = () => {
 
             {isCollapsed && <span className="text-foreground-dim font-bold">{closeBracket}</span>}
 
-            {/* Quick Action: Copy Path */}
             <button
               onClick={(e) => handleCopyPath(path, e)}
               className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-surface rounded text-foreground-dim hover:text-accent transition text-[10px]"
@@ -162,14 +158,12 @@ export const JsonViewer: React.FC = () => {
       );
     }
 
-    // Primitive Node (string, number, boolean, null)
     return (
       <div 
         key={path} 
         className="font-mono text-xs flex items-center space-x-2 py-0.5 px-2 hover:bg-surface-hover/60 rounded-md transition select-text group/prim relative"
         style={{ paddingLeft: `${depth * 20 + 14}px` }}
       >
-        {/* Indentation guide line */}
         {depth > 0 && (
           <div 
             className="absolute left-0 top-0 bottom-0 w-px bg-border group-hover/prim:bg-accent/40 transition" 
@@ -191,7 +185,6 @@ export const JsonViewer: React.FC = () => {
           <span className="text-foreground-dim italic">null</span>
         )}
 
-        {/* Copy value on hover */}
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -209,35 +202,17 @@ export const JsonViewer: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-background text-foreground select-none">
+    <div className="w-full h-full flex flex-col bg-background text-foreground select-none text-xs">
       {/* Header Toolbar */}
       <div className="p-3 bg-surface border-b border-border flex items-center justify-between gap-3">
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2">
-            <Braces size={16} className="text-accent" />
-            <span className="font-semibold text-accent text-sm font-sans">JSON Inspector</span>
-          </div>
-
-          {/* Mode Switcher */}
-          <div className="flex items-center bg-surface-secondary border border-border rounded-lg p-0.5 text-xs">
-            <button
-              onClick={() => setViewMode('tree')}
-              className={`px-2.5 py-1 rounded transition ${viewMode === 'tree' ? 'bg-accent/15 text-accent font-medium' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              Interactive Tree
-            </button>
-            <button
-              onClick={() => setViewMode('raw')}
-              className={`px-2.5 py-1 rounded transition ${viewMode === 'raw' ? 'bg-accent/15 text-accent font-medium' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              Raw Editor
-            </button>
-          </div>
+        <div className="flex items-center space-x-2.5">
+          <Braces size={16} className="text-accent" />
+          <span className="font-bold text-foreground text-sm font-sans">JSON Inspector</span>
         </div>
 
-        {/* Search & Action Controls */}
+        {/* Actions */}
         <div className="flex items-center space-x-2">
-          {viewMode === 'tree' && (
+          {data && (
             <>
               {/* Search Bar */}
               <div className="flex items-center space-x-1.5 bg-surface-secondary border border-border px-2.5 py-1 rounded-md text-xs">
@@ -247,70 +222,90 @@ export const JsonViewer: React.FC = () => {
                   value={filterQuery}
                   onChange={(e) => setFilterQuery(e.target.value)}
                   placeholder="Filter keys or values..."
-                  className="bg-transparent text-foreground placeholder:text-foreground-dim focus:outline-none w-48 font-mono text-xs"
+                  className="bg-transparent text-foreground placeholder:text-foreground-dim focus:outline-none w-44 font-mono text-xs"
                 />
-                {filterQuery && (
-                  <button onClick={() => setFilterQuery('')} className="text-foreground-dim hover:text-foreground text-xs">✕</button>
-                )}
               </div>
 
-              {/* Expand / Collapse Controls */}
               <button
                 onClick={expandAll}
-                className="px-2 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground-muted border border-border rounded-md text-xs font-mono"
-                title="Expand All"
+                className="px-2 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground-muted border border-border rounded text-xs font-mono"
               >
                 Expand
               </button>
               <button
                 onClick={collapseAll}
-                className="px-2 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground-muted border border-border rounded-md text-xs font-mono"
-                title="Collapse All"
+                className="px-2 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground-muted border border-border rounded text-xs font-mono"
               >
                 Collapse
+              </button>
+              <button
+                onClick={() => { setData(null); setRawText(''); }}
+                className="p-1 hover:bg-status-error/15 text-foreground-muted hover:text-status-error rounded"
+                title="Clear"
+              >
+                <Trash2 size={13} />
               </button>
             </>
           )}
 
-          {/* Copy Button */}
           <button
-            onClick={handleCopyAll}
-            className="flex items-center space-x-1.5 px-3 py-1 bg-surface-secondary hover:bg-surface-hover text-accent border border-accent/30 rounded-md font-medium transition text-xs"
+            onClick={handleOpenFile}
+            className="px-2.5 py-1 bg-surface-secondary hover:bg-surface-hover text-foreground border border-border rounded-md font-semibold flex items-center space-x-1.5"
           >
-            {copied ? <Check size={13} className="text-status-success" /> : <Copy size={13} />}
-            <span>{copied || 'Copy All'}</span>
+            <Upload size={12} />
+            <span>Open JSON</span>
           </button>
+
+          {data && (
+            <button
+              onClick={handleCopyAll}
+              className="flex items-center space-x-1.5 px-3 py-1 bg-accent hover:bg-accent-hover text-background rounded-md font-semibold transition text-xs"
+            >
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copied || 'Copy All'}</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Main Viewport Content */}
       <div className="flex-1 overflow-auto p-4">
-        {viewMode === 'tree' ? (
-          <div className="max-w-4xl bg-surface/40 p-4 rounded-xl border border-border/80 shadow-inner">
+        {data ? (
+          <div className="max-w-4xl bg-surface/50 p-4 rounded-xl border border-border shadow-inner">
             {renderJsonTree(null, data, 'root')}
           </div>
         ) : (
-          <textarea
-            value={rawText}
-            onChange={(e) => {
-              setRawText(e.target.value);
-              try {
-                setData(JSON.parse(e.target.value));
-              } catch (_) {}
-            }}
-            className="w-full h-full bg-surface border border-border rounded-xl p-4 font-mono text-xs text-foreground focus:outline-none focus:border-accent resize-none select-text leading-relaxed"
-            placeholder="Paste raw JSON here..."
-          />
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4 max-w-md mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-surface border border-border flex items-center justify-center text-accent shadow-glow-blue">
+              <FileCode size={26} />
+            </div>
+            <div>
+              <div className="font-bold text-foreground text-sm mb-1">No JSON Document Loaded</div>
+              <p className="text-foreground-muted text-xs leading-relaxed">
+                Paste JSON below, click "Open JSON" to load from disk, or inspect files opened from the explorer.
+              </p>
+            </div>
+
+            <textarea
+              value={rawText}
+              onChange={(e) => handleParseText(e.target.value)}
+              placeholder="Paste raw JSON here to inspect syntax tree..."
+              className="w-full h-36 bg-surface border border-border rounded-xl p-3 font-mono text-xs text-foreground focus:outline-none focus:border-accent resize-none select-text"
+            />
+
+            {parseError && (
+              <div className="text-status-error text-[11px] font-mono bg-status-error/10 border border-status-error/20 px-3 py-1 rounded-md w-full">
+                Error: {parseError}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
       {/* Footer Info */}
       <div className="h-7 bg-surface border-t border-border px-4 flex items-center justify-between text-[11px] text-foreground-dim font-mono">
-        <span className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-status-success" />
-          <span>Valid JSON Schema • UTF-8</span>
-        </span>
-        <span className="text-accent">TestingEditor High-Contrast JSON Viewer</span>
+        <span>{data ? '✓ Valid JSON Document' : 'JSON Inspector Idle'}</span>
+        <span className="text-accent">TestingEditor JSON Engine</span>
       </div>
     </div>
   );

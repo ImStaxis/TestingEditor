@@ -1,296 +1,165 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useProjectMapStore } from '../../store/useProjectMapStore';
 import { useEditorStore } from '../../store/useEditorStore';
 import { FileIcon } from '../common/FileIcon';
 import { 
+  Network, 
   ZoomIn, 
   ZoomOut, 
-  Maximize2, 
-  Search, 
-  Layers, 
-  RefreshCw, 
-  Sparkles, 
-  ExternalLink,
-  Code2,
-  GitCommit
+  RefreshCw
 } from 'lucide-react';
 
 export const ProjectFlowCanvas: React.FC = () => {
-  const { nodes, edges, selectedNodeId, setSelectedNodeId, searchFilter, setSearchFilter } = useProjectMapStore();
-  const { openFile } = useEditorStore();
-  
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 40, y: 40 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const { 
+    graph, 
+    selectedNodeId, 
+    selectNode, 
+    filterLanguage, 
+    setFilterLanguage, 
+    zoomLevel, 
+    setZoomLevel,
+    analyzeWorkspace,
+    isLoading 
+  } = useProjectMapStore();
+  const { workspacePath, openFile } = useEditorStore();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Position nodes in a 2D structured flow layout
-  const nodePositions = React.useMemo(() => {
-    const pos: Record<string, { x: number; y: number }> = {};
-    const cols = 3;
-    const spacingX = 280;
-    const spacingY = 160;
-
-    nodes.forEach((node, index) => {
-      // Group logically by folder or order
-      let col = index % cols;
-      let row = Math.floor(index / cols);
-
-      if (node.path.startsWith('src/main')) {
-        col = 0; row = 0;
-      } else if (node.path.startsWith('src/App')) {
-        col = 1; row = 0;
-      } else if (node.path.startsWith('pkg/')) {
-        col = 0; row = 1;
-      } else if (node.path.startsWith('scripts/')) {
-        col = 1; row = 1;
-      } else if (node.path.startsWith('native/')) {
-        col = 2; row = 0;
-      } else if (node.path.startsWith('data.')) {
-        col = 2; row = 1;
-      }
-
-      pos[node.id] = {
-        x: 80 + col * spacingX,
-        y: 60 + row * spacingY,
-      };
-    });
-    return pos;
-  }, [nodes]);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.target === containerRef.current || (e.target as HTMLElement).tagName === 'svg') {
-      setIsDragging(true);
-      setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+  useEffect(() => {
+    if (graph.nodes.length === 0 && workspacePath) {
+      analyzeWorkspace(workspacePath);
     }
-  };
+  }, [workspacePath]);
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging) {
-      setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-    }
-  };
-
-  const handleMouseUp = () => setIsDragging(false);
-
-  const filteredNodes = nodes.filter((n) =>
-    n.label.toLowerCase().includes(searchFilter.toLowerCase()) ||
-    n.language.toLowerCase().includes(searchFilter.toLowerCase())
+  const filteredNodes = graph.nodes.filter((node) =>
+    filterLanguage === 'all' ? true : node.language === filterLanguage
   );
 
+  const handleNodeDoubleClick = (nodePath: string, name: string) => {
+    openFile({ path: nodePath, name });
+  };
+
   return (
-    <div className="w-full h-full flex flex-col bg-background relative overflow-hidden select-none">
-      {/* Top Floating Controls Bar */}
-      <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between pointer-events-none">
-        {/* Left: Search & Filter */}
-        <div className="pointer-events-auto flex items-center space-x-2 bg-surface/90 backdrop-blur border border-border px-3 py-1.5 rounded-lg shadow-xl">
-          <Search size={14} className="text-accent" />
-          <input
-            type="text"
-            value={searchFilter}
-            onChange={(e) => setSearchFilter(e.target.value)}
-            placeholder="Filter files, modules, relationships..."
-            className="bg-transparent text-xs text-foreground placeholder:text-foreground-dim focus:outline-none w-56 font-mono"
-          />
-          {searchFilter && (
-            <button onClick={() => setSearchFilter('')} className="text-foreground-dim hover:text-foreground text-xs">
-              ✕
-            </button>
-          )}
-        </div>
-
-        {/* Center: Graph Stats Pill */}
-        <div className="pointer-events-auto bg-surface/90 backdrop-blur border border-border px-3 py-1.5 rounded-lg shadow-xl flex items-center space-x-4 text-xs font-mono">
-          <div className="flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-status-success animate-pulse" />
-            <span className="text-foreground-muted">AST Flow Active</span>
-          </div>
-          <div className="text-foreground-dim">|</div>
-          <div className="text-foreground-muted">
-            <span className="text-accent font-semibold">{nodes.length}</span> Files
-          </div>
-          <div className="text-foreground-dim">|</div>
-          <div className="text-foreground-muted">
-            <span className="text-accent font-semibold">{edges.length}</span> Connections
+    <div className="w-full h-full flex flex-col bg-background text-foreground select-none relative overflow-hidden font-sans text-xs">
+      {/* Top Floating Control Bar */}
+      <div className="absolute top-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
+        {/* Left Stats Pill */}
+        <div className="pointer-events-auto bg-surface/90 backdrop-blur-md border border-border px-3.5 py-2 rounded-xl shadow-lg flex items-center space-x-3">
+          <Network size={16} className="text-accent" />
+          <div>
+            <div className="font-bold text-foreground text-xs flex items-center gap-1.5">
+              Visual Project Map
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-accent-subtle text-accent border border-accent/20">
+                AST Flow
+              </span>
+            </div>
+            <div className="text-[10px] text-foreground-dim font-mono">
+              {graph.total_files} files • {graph.total_loc} LOC • {graph.edges.length} relationships
+            </div>
           </div>
         </div>
 
-        {/* Right: Zoom & Reset Controls */}
-        <div className="pointer-events-auto flex items-center space-x-1 bg-surface/90 backdrop-blur border border-border p-1 rounded-lg shadow-xl text-foreground-muted">
+        {/* Right Action Controls */}
+        <div className="pointer-events-auto bg-surface/90 backdrop-blur-md border border-border p-1.5 rounded-xl shadow-lg flex items-center space-x-1.5">
+          <select
+            value={filterLanguage}
+            onChange={(e) => setFilterLanguage(e.target.value)}
+            className="bg-surface-secondary border border-border text-foreground px-2 py-1 rounded-lg text-xs font-mono focus:outline-none"
+          >
+            <option value="all">All Languages</option>
+            <option value="rust">Rust</option>
+            <option value="typescript">TypeScript</option>
+            <option value="javascript">JavaScript</option>
+            <option value="python">Python</option>
+            <option value="go">Go</option>
+            <option value="cpp">C++</option>
+          </select>
+
           <button
-            onClick={() => setZoom((z) => Math.min(z + 0.15, 2))}
-            className="p-1.5 hover:bg-surface-hover hover:text-foreground rounded transition"
+            onClick={() => setZoomLevel(Math.min(zoomLevel + 0.15, 2.0))}
+            className="p-1.5 hover:bg-surface rounded-lg text-foreground-muted hover:text-foreground"
             title="Zoom In"
           >
             <ZoomIn size={14} />
           </button>
+
           <button
-            onClick={() => setZoom((z) => Math.max(z - 0.15, 0.5))}
-            className="p-1.5 hover:bg-surface-hover hover:text-foreground rounded transition"
+            onClick={() => setZoomLevel(Math.max(zoomLevel - 0.15, 0.5))}
+            className="p-1.5 hover:bg-surface rounded-lg text-foreground-muted hover:text-foreground"
             title="Zoom Out"
           >
             <ZoomOut size={14} />
           </button>
+
           <button
-            onClick={() => { setZoom(1); setPan({ x: 40, y: 40 }); }}
-            className="p-1.5 hover:bg-surface-hover hover:text-foreground rounded transition"
-            title="Reset View"
+            onClick={() => analyzeWorkspace(workspacePath)}
+            disabled={isLoading}
+            className="p-1.5 hover:bg-surface rounded-lg text-accent hover:text-accent-hover transition"
+            title="Re-analyze Workspace AST"
           >
-            <Maximize2 size={14} />
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      {/* Main Interactive Canvas Area */}
-      <div
+      {/* Grid Canvas Canvas Viewport */}
+      <div 
         ref={containerRef}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        className="w-full h-full cursor-grab active:cursor-grabbing relative overflow-hidden"
-        style={{
-          backgroundImage: `radial-gradient(circle, var(--border-subtle) 1px, transparent 1px)`,
-          backgroundSize: '24px 24px',
-        }}
+        className="flex-1 w-full h-full relative overflow-auto p-12 bg-dot-grid"
+        style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top left' }}
       >
-        <div
-          className="absolute inset-0 transition-transform duration-75 origin-top-left"
-          style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-          }}
-        >
-          {/* SVG Connection Lines (Bezier curves with glowing accents) */}
-          <svg className="absolute inset-0 w-[2400px] h-[1600px] pointer-events-none z-0">
-            <defs>
-              <linearGradient id="edgeGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.3" />
-              </linearGradient>
-              <marker
-                id="arrowhead"
-                markerWidth="8"
-                markerHeight="6"
-                refX="7"
-                refY="3"
-                orient="auto"
-              >
-                <polygon points="0 0, 8 3, 0 6" fill="#38BDF8" />
-              </marker>
-            </defs>
-
-            {edges.map((edge) => {
-              const srcPos = nodePositions[edge.source];
-              const tgtPos = nodePositions[edge.target];
-              if (!srcPos || !tgtPos) return null;
-
-              const x1 = srcPos.x + 110;
-              const y1 = srcPos.y + 45;
-              const x2 = tgtPos.x + 110;
-              const y2 = tgtPos.y + 45;
-
-              // Cubic bezier control points
-              const dx = (x2 - x1) * 0.5;
-              const pathData = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
-
-              const isHighlighted = selectedNodeId === edge.source || selectedNodeId === edge.target;
-
+        {filteredNodes.length > 0 ? (
+          <div className="grid grid-cols-3 gap-6 max-w-5xl pt-12 pb-24">
+            {filteredNodes.map((node) => {
+              const isSelected = selectedNodeId === node.id;
               return (
-                <g key={edge.id}>
-                  {/* Glowing Underlay */}
-                  <path
-                    d={pathData}
-                    fill="none"
-                    stroke={isHighlighted ? '#38BDF8' : 'var(--border-color)'}
-                    strokeWidth={isHighlighted ? 3 : 1.5}
-                    strokeOpacity={isHighlighted ? 0.9 : 0.4}
-                    strokeDasharray={edge.relationship === 'ai-bridge' ? '4 4' : undefined}
-                    markerEnd="url(#arrowhead)"
-                  />
-                  {/* Relationship Label */}
-                  <text
-                    x={(x1 + x2) / 2}
-                    y={(y1 + y2) / 2 - 8}
-                    fill="var(--text-subtle)"
-                    fontSize="9"
-                    fontFamily="monospace"
-                    textAnchor="middle"
-                    className="select-none pointer-events-none"
-                  >
-                    {edge.relationship}
-                  </text>
-                </g>
+                <div
+                  key={node.id}
+                  onClick={() => selectNode(node.id)}
+                  onDoubleClick={() => handleNodeDoubleClick(node.path, node.label)}
+                  className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-lg relative group ${
+                    isSelected
+                      ? 'bg-surface border-accent shadow-glow-blue ring-1 ring-accent'
+                      : 'bg-surface/80 hover:bg-surface border-border hover:border-accent/40'
+                  }`}
+                >
+                  <div className="flex items-center space-x-3 mb-2">
+                    <div className="p-2 rounded-xl bg-surface-secondary border border-border group-hover:scale-105 transition">
+                      <FileIcon filename={node.label} extension={node.ext} size={18} />
+                    </div>
+                    <div className="truncate">
+                      <div className="font-bold text-foreground text-xs truncate group-hover:text-accent transition">
+                        {node.label}
+                      </div>
+                      <div className="text-[10px] text-foreground-dim font-mono truncate">{node.path}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[10px] font-mono text-foreground-dim">
+                    <span className="uppercase text-accent font-semibold">{node.language}</span>
+                    <span>{node.loc} LOC</span>
+                    <span>{(node.size_bytes / 1024).toFixed(1)} KB</span>
+                  </div>
+                </div>
               );
             })}
-          </svg>
-
-          {/* Render Nodes (Interactive File Squares/Cards) */}
-          {filteredNodes.map((node) => {
-            const pos = nodePositions[node.id] || { x: 100, y: 100 };
-            const isSelected = selectedNodeId === node.id;
-
-            return (
-              <div
-                key={node.id}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedNodeId(node.id);
-                }}
-                onDoubleClick={() => openFile({ path: node.path, name: node.label })}
-                style={{
-                  left: `${pos.x}px`,
-                  top: `${pos.y}px`,
-                  width: '220px',
-                }}
-                className={`absolute z-10 p-3 rounded-xl border transition-all duration-200 cursor-pointer shadow-lg group ${
-                  isSelected
-                    ? 'bg-surface border-accent shadow-glow-blue scale-105'
-                    : 'bg-surface-secondary hover:bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                {/* Node Header */}
-                <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                  <div className="flex items-center space-x-2 truncate">
-                    <FileIcon filename={node.label} extension={node.ext} size={18} />
-                    <span className="font-semibold text-xs text-foreground truncate group-hover:text-accent transition">
-                      {node.label}
-                    </span>
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openFile({ path: node.path, name: node.label });
-                    }}
-                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-surface-hover rounded text-foreground-muted hover:text-accent transition"
-                    title="Open in Code Editor"
-                  >
-                    <ExternalLink size={12} />
-                  </button>
-                </div>
-
-                {/* Node Body Details */}
-                <div className="pt-2 flex items-center justify-between text-[10px] font-mono">
-                  <div className="flex items-center space-x-1.5 text-foreground-muted">
-                    <Code2 size={11} className="text-accent" />
-                    <span>{node.loc} LOC</span>
-                  </div>
-                  <span className="px-1.5 py-0.5 rounded bg-surface border border-border text-foreground-subtle uppercase">
-                    {node.language}
-                  </span>
-                  <span className="text-foreground-dim">
-                    {node.size_bytes < 1024 ? `${node.size_bytes}B` : `${(node.size_bytes / 1024).toFixed(1)}KB`}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Bottom Hint Footer */}
-      <div className="absolute bottom-2 left-4 z-20 text-[11px] text-foreground-dim font-mono flex items-center space-x-3 bg-surface/80 px-3 py-1 rounded border border-border">
-        <span>💡 Double-click any file card to open in code editor</span>
-        <span>• Drag canvas to pan</span>
+          </div>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3 text-foreground-muted">
+            <Network size={32} className="text-accent animate-pulse" />
+            <div className="font-bold text-foreground text-sm">No Graph Nodes Discovered</div>
+            <p className="text-xs text-foreground-dim max-w-xs leading-relaxed">
+              Click below to scan and analyze cross-file imports and dependencies in your workspace.
+            </p>
+            <button
+              onClick={() => analyzeWorkspace(workspacePath)}
+              disabled={isLoading}
+              className="px-4 py-2 bg-accent hover:bg-accent-hover text-background font-semibold rounded-xl transition flex items-center space-x-2 shadow-sm text-xs"
+            >
+              <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+              <span>Analyze Workspace</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

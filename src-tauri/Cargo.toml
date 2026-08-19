@@ -1,6 +1,6 @@
 [package]
 name = "testing-editor"
-version = "1.0.1"
+version = "1.0.2"
 description = "TestingEditor - Ultra-lightweight, high-performance modern code editor"
 authors = ["Staxis Team <contact@testingeditor.dev>"]
 license = "MIT"

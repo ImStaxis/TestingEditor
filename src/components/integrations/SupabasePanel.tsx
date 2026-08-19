@@ -1,117 +1,135 @@
-import React, { useState } from 'react';
-import { useCloudStore } from '../../store/useCloudStore';
+import React, { useState, useEffect } from 'react';
 import { useEditorStore } from '../../store/useEditorStore';
 import { 
   Database, 
   Table, 
-  Terminal, 
   RefreshCw, 
-  Key, 
-  Layers, 
-  Play, 
-  ExternalLink,
-  Zap
+  Settings,
+  AlertCircle
 } from 'lucide-react';
+import { SupabaseTable } from '../../types/integrations';
 
 export const SupabasePanel: React.FC = () => {
-  const { supabaseTables, activeSupabaseTable, fetchSupabaseTableData, isSupabaseConnected } = useCloudStore();
-  const { setActiveSidebarTab } = useEditorStore();
-  const [sqlInput, setSqlInput] = useState('SELECT * FROM profiles ORDER BY created_at DESC LIMIT 10;');
+  const { settings, setSettingsOpen } = useEditorStore();
+  const [tables, setTables] = useState<SupabaseTable[]>([]);
+  const [selectedTable, setSelectedTable] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleOpenInTableView = (tableName: string) => {
-    fetchSupabaseTableData(tableName);
-    setActiveSidebarTab('table_viewer');
+  const isConfigured = Boolean(settings.supabaseUrl && settings.supabaseKey);
+
+  const fetchTables = async () => {
+    if (!isConfigured) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const list: SupabaseTable[] = await invoke('supabase_get_tables', {
+        url: settings.supabaseUrl,
+        key: settings.supabaseKey,
+      });
+      setTables(list || []);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to connect to Supabase project');
+    } finally {
+      setLoading(false);
+    }
   };
 
+  useEffect(() => {
+    if (isConfigured) {
+      fetchTables();
+    }
+  }, [settings.supabaseUrl, settings.supabaseKey]);
+
   return (
-    <div className="h-full flex flex-col bg-background text-foreground text-xs select-none">
+    <div className="w-full h-full flex flex-col bg-surface text-foreground select-none text-xs">
       {/* Header */}
-      <div className="p-3 bg-surface border-b border-border space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Database size={16} className="text-status-success" />
-            <span className="font-semibold text-foreground text-sm">Supabase Studio</span>
-          </div>
-          <span className="flex items-center space-x-1 text-[10px] text-status-success font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
-            <span>Connected</span>
-          </span>
+      <div className="p-3 border-b border-border flex items-center justify-between bg-surface-secondary">
+        <div className="flex items-center space-x-2">
+          <Database size={16} className="text-accent" />
+          <span className="font-bold text-foreground text-sm font-sans">Supabase Studio</span>
         </div>
-        <div className="text-[11px] font-mono text-foreground-dim truncate">
-          https://xyzcompany.supabase.co
-        </div>
-      </div>
 
-      {/* SQL Query Runner Box */}
-      <div className="p-3 border-b border-border bg-surface-secondary space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-foreground-muted">
-          <span>SQL QUERY RUNNER</span>
-          <button className="flex items-center space-x-1 px-2 py-0.5 bg-status-success hover:bg-status-success/80 text-background font-bold rounded transition">
-            <Play size={11} />
-            <span>Run</span>
+        {isConfigured && (
+          <button
+            onClick={fetchTables}
+            disabled={loading}
+            className="p-1 hover:bg-surface rounded text-foreground-muted hover:text-foreground transition"
+            title="Refresh Schema"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin text-accent' : ''} />
           </button>
-        </div>
-        <textarea
-          value={sqlInput}
-          onChange={(e) => setSqlInput(e.target.value)}
-          rows={2}
-          className="w-full bg-surface border border-border rounded p-2 text-foreground font-mono text-xs focus:outline-none focus:border-status-success resize-none"
-        />
+        )}
       </div>
 
-      {/* Database Tables List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted px-1">
-          Public Tables ({supabaseTables.length})
-        </div>
-
-        <div className="space-y-1">
-          {supabaseTables.map((tbl) => (
-            <div
-              key={tbl.name}
-              onClick={() => handleOpenInTableView(tbl.name)}
-              className="p-2.5 bg-surface hover:bg-surface-hover border border-border hover:border-status-success/40 rounded-lg flex items-center justify-between cursor-pointer group transition"
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+        {!isConfigured ? (
+          <div className="p-4 bg-surface-secondary border border-border rounded-xl text-center space-y-3 text-foreground-muted">
+            <Database size={24} className="mx-auto text-accent" />
+            <div className="font-semibold text-foreground">Connect Supabase Project</div>
+            <p className="text-[11px] text-foreground-dim leading-relaxed">
+              Enter your Supabase URL & Service Key in Settings to explore tables, schemas, and run SQL queries.
+            </p>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="px-3.5 py-1.5 bg-accent hover:bg-accent-hover text-background font-semibold rounded-lg text-xs transition flex items-center space-x-1.5 mx-auto"
             >
-              <div className="flex items-center space-x-2.5 truncate">
-                <Table size={14} className="text-status-success" />
-                <div>
-                  <div className="font-semibold text-foreground truncate">{tbl.name}</div>
-                  <div className="text-[10px] text-foreground-dim font-mono">{tbl.schema}</div>
+              <Settings size={13} />
+              <span>Configure in Settings</span>
+            </button>
+          </div>
+        ) : error ? (
+          <div className="p-4 bg-surface-secondary border border-border rounded-xl text-center space-y-2 text-foreground-muted">
+            <AlertCircle size={20} className="mx-auto text-status-warning" />
+            <div className="font-semibold text-foreground">Connection Error</div>
+            <p className="text-[11px] text-foreground-dim">{error}</p>
+            <button
+              onClick={fetchTables}
+              className="px-3 py-1 bg-surface hover:bg-surface-hover border border-border rounded text-accent font-semibold text-xs"
+            >
+              Retry
+            </button>
+          </div>
+        ) : tables.length > 0 ? (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-semibold text-foreground-dim uppercase tracking-wider px-1">
+              Database Tables ({tables.length})
+            </div>
+            {tables.map((t) => (
+              <div
+                key={t.name}
+                onClick={() => setSelectedTable(t.name)}
+                className={`p-2.5 rounded-lg border flex items-center justify-between cursor-pointer transition ${
+                  selectedTable === t.name
+                    ? 'bg-accent/15 border-accent text-accent'
+                    : 'bg-surface-secondary/70 border-border hover:bg-surface-hover text-foreground'
+                }`}
+              >
+                <div className="flex items-center space-x-2 truncate">
+                  <Table size={13} className="text-accent shrink-0" />
+                  <span className="font-medium truncate">{t.name}</span>
                 </div>
+                <span className="text-[10px] text-foreground-dim font-mono">{t.row_count ?? 0} rows</span>
               </div>
-
-              <div className="flex items-center space-x-2">
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-secondary border border-border text-foreground-muted">
-                  {tbl.row_count} rows
-                </span>
-                <ExternalLink size={12} className="text-foreground-dim group-hover:text-status-success opacity-0 group-hover:opacity-100 transition" />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Edge Functions Card */}
-        <div className="pt-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted px-1 pb-1">
-            Edge Functions (2)
+            ))}
           </div>
-          <div className="space-y-1">
-            <div className="p-2.5 bg-surface border border-border rounded-lg flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Zap size={13} className="text-status-warning" />
-                <span className="font-mono text-foreground">generate-ai-ast</span>
-              </div>
-              <span className="text-[10px] font-mono text-status-success">deployed</span>
-            </div>
-            <div className="p-2.5 bg-surface border border-border rounded-lg flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Zap size={13} className="text-status-warning" />
-                <span className="font-mono text-foreground">stripe-webhook</span>
-              </div>
-              <span className="text-[10px] font-mono text-status-success">deployed</span>
-            </div>
+        ) : (
+          <div className="text-center p-6 text-foreground-muted space-y-1">
+            <Table size={20} className="mx-auto text-foreground-dim" />
+            <div className="font-semibold text-foreground">No Tables Found</div>
+            <p className="text-[11px] text-foreground-dim">Your Supabase project database schema is currently empty.</p>
           </div>
-        </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="h-7 bg-surface-secondary border-t border-border px-3 flex items-center justify-between text-[10px] text-foreground-dim font-mono">
+        <span>Supabase Integration</span>
+        <span className={isConfigured ? 'text-status-success font-semibold' : 'text-foreground-dim'}>
+          {isConfigured ? 'Connected' : 'Not configured'}
+        </span>
       </div>
     </div>
   );

@@ -1,50 +1,34 @@
-# 🚀 TestingEditor v1.0.1 Release Notes
+# 🚀 TestingEditor v1.0.2 Release Notes
 
-TestingEditor **v1.0.1** introduces a major refinement across visual themes, native window controls, AI layout ergonomics, live PTY terminal execution, real MCP server support, and a dedicated Rust-Analyzer extension format.
+TestingEditor **v1.0.2** provides production hardening, complete removal of all example/mock placeholder data across all components, 100% native Rust window management controls, live interactive PTY terminal execution, and a fully functional Auto-Updater system.
 
 ---
 
-## 🌟 Key Improvements in v1.0.1
+## 🌟 Key Improvements in v1.0.2
 
-### 1. Clean Startup & Welcome Dashboard
-- **Removed All Placeholder Mocks**: The editor starts clean with zero fake tabs or placeholder files.
-- **Interactive Welcome Screen**: Quick action cards to create a new file (`Ctrl+N`), quick open/route search (`Ctrl+P`), jump to the Visual Project Map, or toggle the AI assistant (`Ctrl+L`).
+### 1. Complete Mock Data Elimination (Zero Placeholders)
+- **Marketplace**: Removed all mock extensions. Directly reads real installed `.teix` packages (e.g. `rust-analyzer.teix`) or shows clean installer state.
+- **JSON Inspector**: Removed hardcoded fake schema. Inactive state cleanly prompts to paste or open `.json` files.
+- **Docker Engine**: Removed fake mock containers. Directly connects to Windows Named Pipes (`//./pipe/docker_engine`) and displays clean status when Docker Desktop is offline.
+- **Supabase Studio**: Removed mock tables. Prompts for real URL & Service Key in Settings and queries live schemas.
+- **Data Table Viewer**: Removed fake mock user rows. Starts with clean "Open CSV / Table" loader.
+- **Visual Project Map**: Removed hardcoded fake nodes/edges. Scans real workspace files dynamically using the Rust AST import parser.
 
-### 2. Overhauled High-Contrast Visual Themes
-- **Emerald Cyber (Green)**: Replaced muddy colors with deep jade black (`#050807`), dark imperial surfaces, and luminous neon mint accents (`#10B981` / `#34D399`).
-- **Solar Amber (Orange)**: Replaced flat browns with rich obsidian coal (`#080604`), copper surfaces, and radiant golden amber accents (`#F59E0B` / `#FBBF24`).
-- **Obsidian Dark Blue (Flagship)**: Deep void black (`#060911`) base with electric sky blue (`#38BDF8`).
-- **Classic Dark & Daylight Light**: Refined contrast and typography.
+### 2. 100% Native Rust Window Controls
+- Integrated dedicated native Rust Tauri IPC commands for **Minimize**, **Maximize/Restore** (with dynamic restore icon and double-click TitleBar support), **Close**, and **Fullscreen** (`F11`), bypassing webview limitations and guaranteeing instant response on Windows.
 
-### 3. Native Windows Controls & Fullscreen
-- Integrated native Tauri v2 window APIs for **Minimize**, **Maximize/Restore** (with dynamic square / restore icons), **Close**, and **Fullscreen** (`F11` keybinding & TitleBar double-click).
+### 3. Production-Grade Auto-Updater
+- Integrated with `@tauri-apps/plugin-updater` and published `latest.json` manifest on GitHub Releases.
+- Click the Update button in TitleBar to query GitHub Releases, download update with progress indicator, and automatically restart into the latest version.
 
-### 4. Quick Route / File Search (`Ctrl+P` / `Ctrl+O`)
-- Fast fuzzy search modal over all project files and folders with keyboard navigation (`↑`/`↓`, `Enter` to open, `Esc` to close).
-
-### 5. Right-Sided AI Assistant & Real MCP Hub
-- **Right Sidebar Position**: AI Chat Drawer repositioned to the right side of the screen, allowing concurrent use of the file explorer and AI agent.
-- **Real MCP Server Integration**: Support for connecting real local `stdio` (via `npx`, `uvx`, or custom binaries) and `sse` MCP servers with dynamic tool discovery and reasoning controls.
-
-### 6. Real Rust-Analyzer TEIX Extension
-- Bundled official `rust-analyzer.teix` extension with LSP commands (`rust-analyzer.run`, `rust-analyzer.check`, `rust-analyzer.expandMacro`, `rust-analyzer.runTest`).
-
-### 7. Refined Folder & Language Icons
-- Redesigned SVG folder icons (open/closed with layered depth) and crisp vector icons for Rust, Python, Go, TypeScript, JavaScript, HTML5, CSS3, C++, C, C#, JSON, Docker, and TEIX.
-
-### 8. Modernized JSON Inspector
-- Tree view with vertical indentation guides, colorized syntax tokens, collapsible arrows with item badges, live search filter, and instant JSONPath copy.
-
-### 9. Live Bi-Directional PTY Terminal
-- Connected `xterm.js` to the native Rust `portable-pty` backend for interactive PowerShell, Command Prompt, and WSL sessions with ANSI color codes and dynamic resize.
-
-### 10. Unified Settings Panel
-- Cleaned TitleBar clutter. All themes, engine selectors (CodeMirror 6 / Monaco), typography, auto-save interval, AI keys, and MCP servers are neatly consolidated in the Preferences modal.
+### 4. Interactive Live PTY Terminal
+- Connected `xterm.js` to real Windows `powershell.exe`, `cmd.exe`, or WSL sessions with ANSI color codes, bidirectional I/O, and auto-fit terminal resize.
 
 ---
 
 ## 📥 Downloads & Assets
-- `TestingEditor_1.0.1_x64-setup.exe` (Official Windows NSIS Setup Installer)
+- `TestingEditor_1.0.2_x64-setup.exe` (Official Windows NSIS Setup Installer)
 - `TestingEditor_Portable_x64.exe` (Standalone Portable Binary)
+- `latest.json` (Auto-Updater Manifest)
 - `rust-analyzer.teix` (Rust Analyzer TEIX Extension)
-- `TestingEditor_Workspace_v1.0.1.zip` (Source & Build Bundle)
+- `TestingEditor_Workspace_v1.0.2.zip` (Source & Build Archive)

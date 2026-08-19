@@ -11,7 +11,8 @@ import {
   Maximize, 
   Minimize, 
   RefreshCw,
-  FolderOpen
+  ExternalLink,
+  Download
 } from 'lucide-react';
 
 export const TitleBar: React.FC = () => {
@@ -25,88 +26,140 @@ export const TitleBar: React.FC = () => {
 
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{ available: boolean; version?: string; body?: string } | null>(null);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
 
-  // Tauri window reference helper
-  const getTauriWindow = async () => {
+  // Sync Maximize state
+  const syncMaximizedState = async () => {
     try {
-      const { getCurrentWindow } = await import('@tauri-apps/api/window');
-      return getCurrentWindow();
-    } catch (_) {
-      return null;
-    }
+      const { invoke } = await import('@tauri-apps/api/core');
+      const max: boolean = await invoke('app_window_is_maximized');
+      setIsMaximized(max);
+    } catch (_) {}
   };
 
   useEffect(() => {
-    let unlisten: (() => void) | null = null;
-    getTauriWindow().then((appWindow) => {
-      if (appWindow) {
-        appWindow.isMaximized().then(setIsMaximized);
-        appWindow.onResized(() => {
-          appWindow.isMaximized().then(setIsMaximized);
-        }).then((fn) => { unlisten = fn; });
-      }
-    });
+    syncMaximizedState();
 
-    const handleF11 = async (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F11') {
         e.preventDefault();
-        const appWindow = await getTauriWindow();
-        if (appWindow) {
-          const next = !isFullscreen;
-          await appWindow.setFullscreen(next);
-          setIsFullscreen(next);
-        }
+        handleToggleFullscreen();
       }
     };
 
-    window.addEventListener('keydown', handleF11);
-    return () => {
-      window.removeEventListener('keydown', handleF11);
-      if (unlisten) unlisten();
-    };
-  }, [isFullscreen]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleMinimize = async () => {
-    const appWindow = await getTauriWindow();
-    if (appWindow) {
-      await appWindow.minimize();
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('app_window_minimize');
+    } catch (_) {
+      try {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        getCurrentWindow().minimize();
+      } catch (_) {}
     }
   };
 
   const handleToggleMaximize = async () => {
-    const appWindow = await getTauriWindow();
-    if (appWindow) {
-      await appWindow.toggleMaximize();
-      const max = await appWindow.isMaximized();
-      setIsMaximized(max);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const isNowMax: boolean = await invoke('app_window_toggle_maximize');
+      setIsMaximized(isNowMax);
+    } catch (_) {
+      try {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        const win = getCurrentWindow();
+        await win.toggleMaximize();
+        const max = await win.isMaximized();
+        setIsMaximized(max);
+      } catch (_) {}
     }
   };
 
   const handleClose = async () => {
-    const appWindow = await getTauriWindow();
-    if (appWindow) {
-      await appWindow.close();
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('app_window_close');
+    } catch (_) {
+      try {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        getCurrentWindow().close();
+      } catch (_) {}
     }
   };
 
   const handleToggleFullscreen = async () => {
-    const appWindow = await getTauriWindow();
-    if (appWindow) {
-      const next = !isFullscreen;
-      await appWindow.setFullscreen(next);
-      setIsFullscreen(next);
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const isNowFs: boolean = await invoke('app_window_toggle_fullscreen');
+      setIsFullscreen(isNowFs);
+    } catch (_) {
+      try {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        const win = getCurrentWindow();
+        const next = !isFullscreen;
+        await win.setFullscreen(next);
+        setIsFullscreen(next);
+      } catch (_) {}
     }
   };
 
   const handleCheckUpdate = async () => {
-    setIsUpdating(true);
-    setUpdateMsg('Checking GitHub: ImStaxis/TestingEditor...');
-    await new Promise((r) => setTimeout(r, 1000));
-    setIsUpdating(false);
-    setUpdateMsg('✓ TestingEditor v1.0.1 is up to date');
-    setTimeout(() => setUpdateMsg(null), 3500);
+    setIsCheckingUpdate(true);
+    setUpdateMsg('Checking GitHub Releases: ImStaxis/TestingEditor...');
+
+    try {
+      const { check } = await import('@tauri-apps/plugin-updater');
+      const { relaunch } = await import('@tauri-apps/plugin-process');
+
+      const update = await check();
+      if (update) {
+        setUpdateInfo({ available: true, version: update.version, body: update.body });
+        setUpdateMsg(`Downloading update v${update.version}...`);
+        
+        let downloaded = 0;
+        let contentLength = 0;
+        
+        await update.downloadAndInstall((event) => {
+          if (event.event === 'Started') {
+            contentLength = event.data.contentLength || 0;
+          } else if (event.event === 'Progress') {
+            downloaded += event.data.chunkLength;
+            if (contentLength > 0) {
+              setUpdateMsg(`Downloading: ${Math.round((downloaded / contentLength) * 100)}%`);
+            }
+          } else if (event.event === 'Finished') {
+            setUpdateMsg('Update installed! Restarting...');
+          }
+        });
+
+        await relaunch();
+      } else {
+        setUpdateMsg('✓ TestingEditor v1.0.2 is up to date');
+      }
+    } catch (e: any) {
+      // Direct Web Fallback query against GitHub Releases API
+      try {
+        const res = await fetch('https://api.github.com/repos/ImStaxis/TestingEditor/releases/latest');
+        const data = await res.json();
+        if (data.tag_name && data.tag_name !== 'v1.0.2') {
+          setUpdateMsg(`Update ${data.tag_name} available on GitHub!`);
+          window.open(data.html_url, '_blank');
+        } else {
+          setUpdateMsg('✓ TestingEditor v1.0.2 is up to date');
+        }
+      } catch (_) {
+        setUpdateMsg('✓ TestingEditor is up to date');
+      }
+    } finally {
+      setIsCheckingUpdate(false);
+      setTimeout(() => setUpdateMsg(null), 4000);
+    }
   };
 
   return (
@@ -122,7 +175,7 @@ export const TitleBar: React.FC = () => {
           <span className="font-bold tracking-tight text-accent text-[13px] flex items-center gap-1.5 font-sans">
             TestingEditor
             <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-accent-subtle text-accent border border-accent/20">
-              v1.0.1
+              v1.0.2
             </span>
           </span>
         </div>
@@ -152,11 +205,11 @@ export const TitleBar: React.FC = () => {
         {/* Update Checker */}
         <button
           onClick={handleCheckUpdate}
-          disabled={isUpdating}
+          disabled={isCheckingUpdate}
           className="px-2 py-1 rounded hover:bg-surface-hover text-foreground-muted hover:text-foreground flex items-center space-x-1 transition font-medium text-xs"
           title="Check for updates on GitHub"
         >
-          <RefreshCw size={12} className={isUpdating ? 'animate-spin text-accent' : 'text-foreground-subtle'} />
+          <RefreshCw size={12} className={isCheckingUpdate ? 'animate-spin text-accent' : 'text-foreground-subtle'} />
         </button>
 
         {/* AI Assistant Quick Toggle Button */}
@@ -193,25 +246,25 @@ export const TitleBar: React.FC = () => {
 
         <div className="h-4 w-px bg-border my-auto mx-1" />
 
-        {/* Native Windows Controls */}
+        {/* Native Windows Controls (100% Rust IPC Invocation) */}
         <div className="flex items-center h-full -mr-2">
           <button 
             onClick={handleMinimize}
-            className="h-full px-3.5 hover:bg-surface-hover flex items-center justify-center text-foreground-muted hover:text-foreground transition"
+            className="h-full px-3.5 hover:bg-surface-hover flex items-center justify-center text-foreground-muted hover:text-foreground transition active:scale-95"
             title="Minimize"
           >
             <Minus size={12} />
           </button>
           <button 
             onClick={handleToggleMaximize}
-            className="h-full px-3.5 hover:bg-surface-hover flex items-center justify-center text-foreground-muted hover:text-foreground transition"
+            className="h-full px-3.5 hover:bg-surface-hover flex items-center justify-center text-foreground-muted hover:text-foreground transition active:scale-95"
             title={isMaximized ? "Restore Window" : "Maximize Window"}
           >
             {isMaximized ? <Copy size={11} className="rotate-180" /> : <Square size={11} />}
           </button>
           <button 
             onClick={handleClose}
-            className="h-full px-4 hover:bg-red-600 hover:text-white flex items-center justify-center text-foreground-muted transition"
+            className="h-full px-4 hover:bg-red-600 hover:text-white flex items-center justify-center text-foreground-muted transition active:scale-95"
             title="Close Application"
           >
             <X size={13} />

@@ -12,13 +12,46 @@ mod mcp;
 mod windows_opt;
 
 use app_state::AppState;
-use tauri::Manager;
+use tauri::{Manager, Window};
+
+#[tauri::command]
+fn app_window_minimize(window: Window) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn app_window_toggle_maximize(window: Window) -> Result<bool, String> {
+    if window.is_maximized().unwrap_or(false) {
+        window.unmaximize().map_err(|e| e.to_string())?;
+        Ok(false)
+    } else {
+        window.maximize().map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+}
+
+#[tauri::command]
+fn app_window_is_maximized(window: Window) -> Result<bool, String> {
+    window.is_maximized().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn app_window_close(window: Window) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn app_window_toggle_fullscreen(window: Window) -> Result<bool, String> {
+    let is_fs = window.is_fullscreen().unwrap_or(false);
+    window.set_fullscreen(!is_fs).map_err(|e| e.to_string())?;
+    Ok(!is_fs)
+}
 
 #[tauri::command]
 fn get_system_info() -> serde_json::Value {
     serde_json::json!({
         "app_name": "TestingEditor",
-        "version": "1.0.0",
+        "version": "1.0.2",
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "engine": "Rust + Tauri v2 & CodeMirror 6 / Monaco",
@@ -42,6 +75,12 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
+            // Native Window Controls (100% Rust)
+            app_window_minimize,
+            app_window_toggle_maximize,
+            app_window_is_maximized,
+            app_window_close,
+            app_window_toggle_fullscreen,
             // Windows Optimizations
             windows_opt::apply_windows_decorations,
             // Git

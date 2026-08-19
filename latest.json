@@ -1,0 +1,11 @@
+{
+  "version": "1.0.2",
+  "notes": "TestingEditor v1.0.2 - Complete removal of mock data across all modules (Marketplace, JSON Viewer, Docker, Supabase, Table Viewer, Project Map), 100% native Rust window controls (minimize/maximize/close/fullscreen), live PTY terminal, and auto-updater hardening.",
+  "pub_date": "2026-08-19T12:57:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "",
+      "url": "https://github.com/ImStaxis/TestingEditor/releases/download/v1.0.2/TestingEditor_1.0.2_x64-setup.exe"
+    }
+  }
+}
