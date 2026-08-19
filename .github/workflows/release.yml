@@ -1,0 +1,58 @@
+name: Windows Release & Tauri Auto-Updater
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release-windows:
+    permissions:
+      contents: write
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Tauri Desktop Package & Installer
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'TestingEditor ${{ github.ref_name }}'
+          releaseBody: |
+            ## TestingEditor Release ${{ github.ref_name }}
+            
+            ### Highlights
+            - 🚀 Ultra-fast CodeMirror 6 & Monaco dual-engine architecture
+            - 🌐 Native Git, GitHub, GitLab, Google Drive, Supabase, and Docker integrations
+            - 🗺️ Visual Project Map (AST dependency graph canvas)
+            - 🎨 5 Core Visual Themes (Obsidian Dark Blue, Emerald Cyber, Solar Amber, Classic Dark, Daylight Light)
+            - 🤖 AI Assistant with Model Context Protocol (MCP) & Reasoning budget controls
+            - 📦 TEIX Extension Format (.teix) & In-Editor Marketplace
+            - 🖥️ Windows DWM Mica/Acrylic hardware acceleration and NSIS Custom Installer
+          releaseDraft: false
+          prerelease: false

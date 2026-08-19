@@ -1,0 +1,52 @@
+[package]
+name = "testing-editor"
+version = "1.0.0"
+description = "TestingEditor - Ultra-lightweight, high-performance modern code editor"
+authors = ["Staxis Team <contact@testingeditor.dev>"]
+license = "MIT"
+repository = "https://github.com/ImStaxis/TestingEditor.git"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.43", features = ["full"] }
+reqwest = { version = "0.12", features = ["json", "stream"] }
+git2 = { version = "0.20", default-features = false, features = ["https"] }
+portable-pty = "0.9"
+bollard = "0.18"
+regex = "1.11"
+walkdir = "2.5"
+uuid = { version = "1.14", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+zip = { version = "2.2", default-features = false, features = ["deflate", "zstd"] }
+zstd = "0.13"
+lazy_static = "1.5"
+futures-util = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_SystemInformation",
+    "Win32_System_Environment"
+] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true

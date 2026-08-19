@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  <!-- Background Rounded Rect -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#080C14" stroke="#1E293B" stroke-width="3" />
+  <!-- Accent Inner Ring -->
+  <rect x="14" y="14" width="100" height="100" rx="22" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-opacity="0.25" />
+  <!-- Futuristic Code Brackets & Core Gear -->
+  <path d="M 44 42 L 28 64 L 44 86" fill="none" stroke="url(#primaryGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+  <path d="M 84 42 L 100 64 L 84 86" fill="none" stroke="url(#primaryGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+  <!-- Center Hex Core -->
+  <polygon points="64,48 78,56 78,72 64,80 50,72 50,56" fill="#0E1726" stroke="#38BDF8" stroke-width="3.5" />
+  <circle cx="64" cy="64" r="5" fill="#38BDF8" filter="url(#glow)" />
+</svg>
